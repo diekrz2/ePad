@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 # encoding: utf-8
 
 # ePad - a simple text editor written in Elementary and Python
@@ -19,14 +19,14 @@
 from __future__ import print_function  # May as well bite the bullet
 
 __author__ = "Jeff Hoogland"
-__contributors__ = ["Jeff Hoogland", "Robert Wiley", "Kai Huuhko", "Scimmia22"]
-__copyright__ = "Copyright (C) 2015 Bodhi Linux"
+__contributors__ = ["Jeff Hoogland", "Robert Wiley", "Kai Huuhko", "Scimmia22", "diekrz2"]
+__copyright__ = "Copyright (C) 2015-2026 Bodhi Linux"
 __appname__ = 'epad'
-__version__ = "0.9.6"
+__version__ = "1.0.0"
 __description__ = 'A simple text editor for the Enlightenment Desktop.'
 __github__ = 'http://jeffhoogland.github.io/ePad/'
 __source__ = 'Source code and bug reports: {0}'.format(__github__)
-PY_EFL = "https://git.enlightenment.org/bindings/python/python-efl.git/"
+PY_EFL = "https://git.enlightenment.org/enlightenment/python-efl"
 
 AUTHORS = """
 <br>
@@ -37,6 +37,10 @@ AUTHORS = """
 <hilight>Robert Wiley (ylee)</hilight><br><br>
 
 <hilight>Kai Huuhko (kuuko)</hilight><br><br>
+
+Minor changes, icon, Bodhi Linux v. >=7 compatibility, 
+localization and packaging:<br><br>
+<hilight>Diego K. (diekrz2)</hilight><br><br>
 </align>
 """
 
@@ -79,7 +83,8 @@ import os
 import urllib
 import io
 import json
-from collections import Mapping
+import gettext
+from collections.abc import Mapping
 
 try:
     # Python3
@@ -115,9 +120,48 @@ from efl.elementary.naviframe import Naviframe
 # applies to an internal layout object
 from efl.elementary.layout import Layout
 
-from elmextensions import AboutWindow, InstanceError
-from elmextensions import FileSelector
-from elmextensions import TabbedBox
+from epad_ext import AboutWindow, InstanceError, FileSelector, TabbedBox
+
+SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
+
+# Translations: ./locale when running from the source tree (built from po/),
+# otherwise the system default (/usr/share/locale).
+def _find_localedir():
+    """./locale in the source tree, ../locale when installed
+    (<prefix>/share/epad/epad -> <prefix>/share/locale), else the system default."""
+    for path in (os.path.join(SCRIPT_DIR, "locale"),
+                 os.path.join(os.path.dirname(SCRIPT_DIR), "locale")):
+        if gettext.find("epad", path):
+            return path
+    return None
+
+
+gettext.bindtextdomain("epad", _find_localedir())
+gettext.textdomain("epad")
+_ = gettext.gettext 
+
+
+def setEpadIcon(icon):
+    """Give 'icon' ePad's own image: data/icons/epad.png from the source tree,
+    else the installed theme icon 'epad', else a generic text editor icon."""
+    path = os.path.join(SCRIPT_DIR, "data", "icons", "epad.png")
+    if os.path.isfile(path):
+        try:
+            icon.file_set(path)
+            return
+        except RuntimeError:
+            pass
+    if not icon.standard_set("epad"):
+        icon.standard_set("accessories-text-editor")
+
+
+def epadIconName(parent):
+    """Theme icon name for dialogs that only accept names (AboutWindow)."""
+    probe = Icon(parent)
+    name = "epad" if probe.standard_set("epad") else "accessories-text-editor"
+    probe.delete()
+    return name
+
 
 EXPAND_BOTH = EVAS_HINT_EXPAND, EVAS_HINT_EXPAND
 EXPAND_HORIZ = EVAS_HINT_EXPAND, 0.0
@@ -162,7 +206,7 @@ def errorPopup(window, errorMsg):
 
     # Ok Button
     ok_btt = Button(errorPopup)
-    ok_btt.text = "Ok"
+    ok_btt.text = _("Ok")
     ok_btt.callback_clicked_add(lambda obj: errorPopup.delete())
     ok_btt.show()
 
@@ -194,7 +238,7 @@ class Interface(object):
         self.confirmPopup = None
         self.config = ePadConf()
 
-        self.mainWindow = StandardWindow("epad", "Untitled - ePad",
+        self.mainWindow = StandardWindow("epad", "%s - ePad" % _("Untitled"),
                                          size=(600, 400))
         self.mainWindow.callback_delete_request_add(self.closeChecks)
         self.mainWindow.elm_event_callback_add(self.eventsCb)
@@ -203,7 +247,7 @@ class Interface(object):
         icon = Icon(self.mainWindow,
                     size_hint_weight=EXPAND_BOTH,
                     size_hint_align=FILL_BOTH)
-        icon.standard_set('accessories-text-editor')
+        setEpadIcon(icon)
         icon.show()
         self.mainWindow.icon_object_set(icon.object_get())
 
@@ -226,7 +270,7 @@ class Interface(object):
                                     size_hint_align=FILL_BOTH)
                 notifyLabel = Label(self.mainWindow, style="default/center", size_hint_weight=EXPAND_HORIZ,
                                     size_hint_align=FILL_BOTH)
-                notifyLabel.text = "<b><i>Root User</i></b>"
+                notifyLabel.text = "<b><i>%s</i></b>" % _("Root User")
                 notifyBox.pack_end(notifyLabel)
                 notifyLabel.show()
                 self.mainBox.pack_end(notifyBox)
@@ -237,9 +281,9 @@ class Interface(object):
 
         self.tabbs = TabbedBox(self.mainWindow, size_hint_weight=EXPAND_BOTH,
                            size_hint_align=FILL_BOTH)
-        self.tabbs.closeCallback = self.closeFile
-        self.tabbs.emptyCallback = self.baseFile
-        self.tabbs.tabChangedCallback = self.tabChanged
+        self.tabbs.close_cb = self.closeFile
+        self.tabbs.empty_cb = self.baseFile
+        self.tabbs.tab_changed_cb = self.tabChanged
         self.tabbs.show()
 
         self.mainBox.pack_end(self.tabbs)
@@ -263,7 +307,7 @@ class Interface(object):
         self.fileSelector.callback_activated_add(self.fileSelected)
         self.fileSelector.callback_directory_open_add(self.updateLastDir)
         self.fileSelector.callback_cancel_add(self.fileSelCancelPressed)
-        self.fileSelector.setMode("Open")
+        self.fileSelector.set_mode("Open")
         self.fileSelector.show()
 
         self.fileBox.pack_end(self.fileLabel)
@@ -290,10 +334,10 @@ class Interface(object):
             entryBox.openFile(filePath)
             tabName = filePath.split("/")[-1]
         else:
-            tabName = "Untitled"
+            tabName = _("Untitled")
         entryBox.curChanged(entryBox.mainEn, entryBox.line_label)
         entryBox.checkLineNumbers()
-        self.tabbs.addTab(entryBox, tabName)
+        self.tabbs.add(entryBox, tabName)
         entryBox.mainEn.focus_set(True)
 
     def baseFile(self, tabbs):
@@ -304,7 +348,7 @@ class Interface(object):
         widget.closeChecks()
 
     def showFile(self, btn):
-        if self.tabbs.currentTab != btn.data["entry"]:
+        if self.tabbs.current != btn.data["entry"]:
             self.setFile(btn.data["entry"], btn.text)
 
     def newFile(self, obj=None, ignoreSave=False):
@@ -315,10 +359,10 @@ class Interface(object):
         self.addFile("Untitled")
 
     def openFile(self, obj=None, ignoreSave=False):
-        self.fileSelector.setMode("Open")
-        self.fileLabel.text = "<b>Select a text file to open:</b>"
-        if self.fileSelector.filepathEntry.text != self.lastDir:
-            self.fileSelector.populateFiles(self.lastDir)
+        self.fileSelector.set_mode("Open")
+        self.fileLabel.text = "<b>%s</b>" % _("Select a text file to open:")
+        if self.fileSelector.filepath_en.text != self.lastDir:
+            self.fileSelector.populate_files(self.lastDir)
         self.flip.go(ELM_FLIP_ROTATE_YZ_CENTER_AXIS)
 
     def fileSelCancelPressed(self, fs):
@@ -327,7 +371,7 @@ class Interface(object):
     def showFind(self, obj=None):
         if not self.findVisible:
             self.mainBox.pack_before(self.findBox, self.tabbs)
-            self.findBox.findEntry.text = self.tabbs.currentTab.mainEn.selection_get()
+            self.findBox.findEntry.text = self.tabbs.current.mainEn.selection_get()
             self.findBox.findEntry.focus_set(True)
             self.findBox.findEntry.cursor_end_set()
             self.findBox.show()
@@ -342,42 +386,38 @@ class Interface(object):
             self.findVisible = False
 
     def saveAs(self):
-        self.fileSelector.setMode("Save")
-        self.fileLabel.text = "<b>Save new file to where:</b>"
-        if self.fileSelector.filepathEntry.text != self.lastDir:
-            self.fileSelector.populateFiles(self.lastDir)
+        self.fileSelector.set_mode("Save")
+        self.fileLabel.text = "<b>%s</b>" % _("Save new file to where:")
+        if self.fileSelector.filepath_en.text != self.lastDir:
+            self.fileSelector.populate_files(self.lastDir)
         self.flip.go(ELM_FLIP_ROTATE_XZ_CENTER_AXIS)
 
     def saveFile(self, obj=False):
-        if self.tabbs.currentTab.mainEn.file_get()[0] is None or self.tabbs.currentTab.isNewFile:
+        if self.tabbs.current.mainEn.file_get()[0] is None or self.tabbs.current.isNewFile:
             self.saveAs()
         else:
-            if not self.tabbs.currentTab.isSaved:
-                file_selected = self.tabbs.currentTab.mainEn.file_get()[0]
+            if not self.tabbs.current.isSaved:
+                file_selected = self.tabbs.current.mainEn.file_get()[0]
                 # Detect save errors as entry.file_save currently returns no errors
                 #   even in the case where the file fails to save :(
                 try:
                     newfile = io.open(file_selected, 'w')
                 except IOError as err:
                     if err.errno == errno.EACCES:
-                        errorMsg = ("Permision denied: <b>'%s'</b>."
-                                    "<br><br>Operation failed !!!"
-                                    % (file_selected))
+                        errorMsg = _("Permission denied: <b>'%s'</b>.<br><br>Operation failed !!!") % file_selected
                         errorPopup(self.mainWindow, errorMsg)
                     else:
-                        errorMsg = ("ERROR: %s: '%s'"
-                                    "<br><br>Operation failed !!!"
-                                    % (err.strerror, file_selected))
+                        errorMsg = _("ERROR: %(error)s: '%(file)s'<br><br>Operation failed !!!") % {"error": err.strerror, "file": file_selected}
                         errorPopup(self.mainWindow, errorMsg)
                     return
                 newfile.close()
                 # if entry is empty and the file does not exists then
                 #   entry.file_save will destroy the file created about by the
                 #   open statement above for some odd reason ...
-                if not self.tabbs.currentTab.mainEn.is_empty:
-                    self.tabbs.currentTab.mainEn.file_save()
-                self.tabbs.currentTab.setDirty(False)
-                self.tabbs.currentTab.isSaved = True
+                if not self.tabbs.current.mainEn.is_empty:
+                    self.tabbs.current.mainEn.file_save()
+                self.tabbs.current.setDirty(False)
+                self.tabbs.current.isSaved = True
 
     def fileSelected(self, fs, file_selected, onStartup=False):
         if not onStartup:
@@ -398,16 +438,14 @@ class Interface(object):
             if IsSave == "save":
                 if os.path.isdir(file_selected):
                     current_file = os.path.basename(file_selected)
-                    errorMsg = ("<b>'%s'</b> is a folder."
-                                "<br><br>Operation failed !!!"
-                                % (current_file))
+                    errorMsg = _("<b>'%s'</b> is a folder.<br><br>Operation failed !!!") % current_file
                     errorPopup(self.mainWindow, errorMsg)
                     return
                 elif os.path.exists(file_selected):
-                    self.tabbs.currentTab.fileExists(file_selected)
+                    self.tabbs.current.fileExists(file_selected)
                     return
                 else:
-                    self.tabbs.currentTab.doSelected(file_selected)
+                    self.tabbs.current.doSelected(file_selected)
                     return
             else:
                 self.addFile(file_selected)
@@ -459,18 +497,18 @@ class Interface(object):
         dialogLabel = Label(self.confirmPopup, line_wrap=ELM_WRAP_WORD,
                             size_hint_weight=EXPAND_HORIZ,
                             size_hint_align=FILL_BOTH)
-        dialogLabel.text = "You have unsaved work. Close anyways?<br><br>"
+        dialogLabel.text = _("You have unsaved work. Close anyways?") + "<br><br>"
         tb.pack(dialogLabel, 1, 0, 1, 1)
         dialogLabel.show()
 
         # Close without saving button
         no_btt = Button(self.mainWindow)
-        no_btt.text = "No"
+        no_btt.text = _("No")
         no_btt.callback_clicked_add(self.closePopup, self.confirmPopup)
         no_btt.show()
         # Save the file and then close button
         sav_btt = Button(self.mainWindow)
-        sav_btt.text = "Yes"
+        sav_btt.text = _("Yes")
         sav_btt.callback_clicked_add(self.closeApp)
         sav_btt.show()
 
@@ -493,20 +531,20 @@ class Interface(object):
             elif event.keyname == "s":
                 self.saveFile()
             elif event.keyname == "z" and event.modifier_is_set("Shift"):
-                self.tabbs.currentTab.reDo()
+                self.tabbs.current.reDo()
             elif event.keyname == "z":
-                self.tabbs.currentTab.unDo()
+                self.tabbs.current.unDo()
             elif event.keyname == "o":
                 self.openFile()
             elif event.keyname == "h":
                 if not self.flip.front_visible_get():
-                    self.fileSelector.toggleHidden()
+                    self.fileSelector.cb_toggle_hidden(None)
             elif event.keyname == "q":
                 self.closeChecks()
             elif event.keyname == "f":
                 self.showFind()
         elif isinstance(src, Entry) and event.key in ["space", "BackSpace", "Return"]:
-            self.tabbs.currentTab.takeSnapShot()
+            self.tabbs.current.takeSnapShot()
 
         event.event_flags = event.event_flags | EVAS_EVENT_FLAG_ON_HOLD
         return True
@@ -530,8 +568,7 @@ class Interface(object):
                         ##print(ourFile)
                         self.addFile(ourFile)
                 else:
-                    errorMsg = ("<b>'%s'</b> is an Invalid path."
-                                "<br><br>Open failed !!!" % (ourFile))
+                    errorMsg = _("<b>'%s'</b> is an Invalid path.<br><br>Open failed !!!") % ourFile
                     errorPopup(self.mainWindow, errorMsg)
         if start and start[1]:
             if os.path.isdir(start[1]):
@@ -717,7 +754,7 @@ class ePadEntry(Box):
         line_n = len(split_line)
         col = len(split_line[-1]) + 1
         # Update label text with line, col
-        label.text = "Ln {0} Col {1} ".format(line_n, col)
+        label.text = _("Ln {0} Col {1} ").format(line_n, col)
 
     def setDirty(self, dirty):
         if dirty:
@@ -758,30 +795,30 @@ class ePadEntry(Box):
         if not self.isSaved:
             self.confirmSave()
         else:
-            self._parent.tabbs.deleteTab(self)
+            self._parent.tabbs.delete_tab(self)
 
     def confirmSave(self):
         self.confirmPopup = Popup(self._parent.mainWindow,
                                   size_hint_weight=EXPAND_BOTH)
-        self.confirmPopup.part_text_set("title,text", "File Unsaved")
+        self.confirmPopup.part_text_set("title,text", _("File Unsaved"))
         current_file = self.mainEn.file[0]
         current_file = \
-            os.path.basename(current_file) if current_file else "Untitled"
-        self.confirmPopup.text = "Save changes to '%s'?" % (current_file)
+            os.path.basename(current_file) if current_file else _("Untitled")
+        self.confirmPopup.text = _("Save changes to '%s'?") % current_file
         # Close without saving button
         no_btt = Button(self._parent.mainWindow)
-        no_btt.text = "No"
+        no_btt.text = _("No")
         no_btt.callback_clicked_add(self.closePopup, self.confirmPopup)
-        no_btt.callback_clicked_add(lambda o: self._parent.tabbs.deleteTab(self))
+        no_btt.callback_clicked_add(lambda o: self._parent.tabbs.delete_tab(self))
         no_btt.show()
         # cancel close request
         cancel_btt = Button(self._parent.mainWindow)
-        cancel_btt.text = "Cancel"
+        cancel_btt.text = _("Cancel")
         cancel_btt.callback_clicked_add(self.closePopup, self.confirmPopup)
         cancel_btt.show()
         # Save the file and then close button
         sav_btt = Button(self._parent.mainWindow)
-        sav_btt.text = "Yes"
+        sav_btt.text = _("Yes")
         sav_btt.callback_clicked_add(self._parent.saveFile)
         sav_btt.callback_clicked_add(self.closePopup, self.confirmPopup)
         sav_btt.show()
@@ -816,19 +853,18 @@ class ePadEntry(Box):
                             size_hint_weight=EXPAND_HORIZ,
                             size_hint_align=FILL_BOTH)
         current_file = os.path.basename(filePath)
-        dialogLabel.text = "'%s' already exists. Overwrite?<br><br>" \
-                           % (current_file)
+        dialogLabel.text = _("'%s' already exists. Overwrite?") % current_file + "<br><br>"
         tb.pack(dialogLabel, 1, 0, 1, 1)
         dialogLabel.show()
 
         # Close without saving button
         no_btt = Button(self._parent.mainWindow)
-        no_btt.text = "No"
+        no_btt.text = _("No")
         no_btt.callback_clicked_add(self.closePopup, self.confirmPopup)
         no_btt.show()
         # Save the file and then close button
         sav_btt = Button(self._parent.mainWindow)
-        sav_btt.text = "Yes"
+        sav_btt.text = _("Yes")
         sav_btt.callback_clicked_add(self.doSelected)
         sav_btt.callback_clicked_add(self.closePopup, self.confirmPopup)
         sav_btt.show()
@@ -853,14 +889,10 @@ class ePadEntry(Box):
                 #print("ERROR: {0}: '{1}'".format(err.strerror,
                 #                                    file_selected))
                 if err.errno == errno.EACCES:
-                    errorMsg = ("Permision denied: <b>'%s'</b>."
-                                    "<br><br>Operation failed !!!</br>"
-                                    % (file_selected))
+                    errorMsg = _("Permission denied: <b>'%s'</b>.<br><br>Operation failed !!!") % file_selected
                     errorPopup(self._parent.mainWindow, errorMsg)
                 else:
-                    errorMsg = ("ERROR: %s: '%s'"
-                                    "<br><br>Operation failed !!!</br>"
-                                    % (err.strerror, file_selected))
+                    errorMsg = _("ERROR: %(error)s: '%(file)s'<br><br>Operation failed !!!") % {"error": err.strerror, "file": file_selected}
                     errorPopup(self._parent.mainWindow, errorMsg)
                 return
             tmp_text = self.mainEn.entry_get()
@@ -902,7 +934,7 @@ class ePadFindBox(Box):
         frameBox.show()
 
         findBox = Frame(self._canvas, size_hint_weight=EXPAND_HORIZ, size_hint_align=FILL_HORIZ)
-        findBox.text = "Find Text:"
+        findBox.text = _("Find Text:")
         findBox.show()
 
         self.findEntry = Entry(self._canvas, size_hint_weight=EXPAND_HORIZ, size_hint_align=FILL_HORIZ)
@@ -914,7 +946,7 @@ class ePadFindBox(Box):
         findBox.content = self.findEntry
 
         replaceBox = Frame(self._canvas, size_hint_weight=EXPAND_HORIZ, size_hint_align=FILL_HORIZ)
-        replaceBox.text = "Replace Text:"
+        replaceBox.text = _("Replace Text:")
         replaceBox.show()
 
         self.replaceEntry = Entry(self._canvas, size_hint_weight=EXPAND_HORIZ, size_hint_align=FILL_HORIZ)
@@ -932,21 +964,21 @@ class ePadFindBox(Box):
         buttonBox.show()
 
         findButton = Button(self._canvas)
-        findButton.text = "Find Next"
+        findButton.text = _("Find Next")
         findButton.callback_pressed_add(self.findPressed)
         findButton.show()
 
         replaceButton = Button(self._canvas)
-        replaceButton.text = "Replace All"
+        replaceButton.text = _("Replace All")
         replaceButton.callback_pressed_add(self.replacePressed)
         replaceButton.show()
 
         closeButton = Button(self._canvas)
-        closeButton.text = "Done"
+        closeButton.text = _("Done")
         closeButton.callback_pressed_add(self._parent.showFind)
         closeButton.show()
 
-        self.caseCheck = Check(self._canvas, text = "Case Sensitive")
+        self.caseCheck = Check(self._canvas, text = _("Case Sensitive"))
         self.caseCheck.state_set(self._parent.config['case_sensitive'])
         self.caseCheck.callback_changed_add(self.caseUpdate)
         self.caseCheck.show()
@@ -960,47 +992,47 @@ class ePadFindBox(Box):
         self.pack_end(buttonBox)
 
     def replacePressed(self, obj):
-        tmp_text = markup_to_utf8(self._parent.tabbs.currentTab.mainEn.entry_get())
+        tmp_text = markup_to_utf8(self._parent.tabbs.current.mainEn.entry_get())
         if not self.caseCheck.state_get():
-            search_string = self.findEntry.text.lower()
+            search_string = markup_to_utf8(self.findEntry.text).lower()
             locations = list(self.findAll(tmp_text.lower(), search_string))
         else:
-            search_string = self.findEntry.text
+            search_string = markup_to_utf8(self.findEntry.text)
             locations = list(self.findAll(tmp_text, search_string))
         search_length = len(search_string)
         if search_length:
-            replace_string = self.replaceEntry.text
+            replace_string = markup_to_utf8(self.replaceEntry.text)
             #if replace_string:
             if len(locations):
                 if not self._parent.config['case_sensitive']:
-                    ourRe = re.compile(search_string, re.IGNORECASE)
+                    ourRe = re.compile(re.escape(search_string), re.IGNORECASE)
                 else:
-                    ourRe = re.compile(search_string)
-                tmp_text = ourRe.sub(replace_string, tmp_text).encode('utf-8').strip()
+                    ourRe = re.compile(re.escape(search_string))
+                tmp_text = ourRe.sub(lambda m: replace_string, tmp_text).encode('utf-8')
                 tmp_text = utf8_to_markup(tmp_text)
-                curPos = self._parent.tabbs.currentTab.mainEn.cursor_pos_get()
-                self._parent.tabbs.currentTab.mainEn.text_set(tmp_text)
+                curPos = self._parent.tabbs.current.mainEn.cursor_pos_get()
+                self._parent.tabbs.current.mainEn.text_set(tmp_text)
                 try:
-                    self._parent.tabbs.currentTab.mainEn.cursor_pos_set(curPos)
+                    self._parent.tabbs.current.mainEn.cursor_pos_set(curPos)
                 except:
                     pass
                     #print("Error: Can't set cursor position")
-                self._parent.tabbs.currentTab.textEdited()
-                self._parent.tabbs.currentTab.takeSnapShot()
+                self._parent.tabbs.current.textEdited()
+                self._parent.tabbs.current.takeSnapShot()
             else:
-                errorPopup(self._parent.mainWindow, "Text %s not found. Nothing replaced."%search_string)
+                errorPopup(self._parent.mainWindow, _("Text %s not found.") % utf8_to_markup(search_string))
             #else:
             #    errorPopup(self._parent.mainWindow, "No replacement string entered.")
         else:
-            errorPopup(self._parent.mainWindow, "No find string entered.")
+            errorPopup(self._parent.mainWindow, _("No find string entered."))
 
     def findPressed(self, obj):
         if not self.caseCheck.state_get():
-            search_string = self.findEntry.text.lower()
-            tmp_text = markup_to_utf8(self._parent.tabbs.currentTab.mainEn.entry_get()).lower()
+            search_string = markup_to_utf8(self.findEntry.text).lower()
+            tmp_text = markup_to_utf8(self._parent.tabbs.current.mainEn.entry_get()).lower()
         else:
-            search_string = self.findEntry.text
-            tmp_text = markup_to_utf8(self._parent.tabbs.currentTab.mainEn.entry_get())
+            search_string = markup_to_utf8(self.findEntry.text)
+            tmp_text = markup_to_utf8(self._parent.tabbs.current.mainEn.entry_get())
         search_length = len(search_string)
         if search_length:
             locations = list(self.findAll(tmp_text, search_string))
@@ -1014,11 +1046,11 @@ class ePadFindBox(Box):
                         self.currentFind = locations[lastFind+1]
                     else:
                         self.currentFind = locations[0]
-                self._parent.tabbs.currentTab.mainEn.select_region_set(self.currentFind, self.currentFind+search_length)
+                self._parent.tabbs.current.mainEn.select_region_set(self.currentFind, self.currentFind+search_length)
             else:
-                errorPopup(self._parent.mainWindow, "Text %s not found."%search_string)
+                errorPopup(self._parent.mainWindow, _("Text %s not found.") % utf8_to_markup(search_string))
         else:
-            errorPopup(self._parent.mainWindow, "No find string entered.")
+            errorPopup(self._parent.mainWindow, _("No find string entered."))
 
     def findAll(self, a_str, sub):
         start = 0
@@ -1026,7 +1058,7 @@ class ePadFindBox(Box):
             start = a_str.find(sub, start)
             if start == -1: return
             yield start
-            start += len(sub) + 1
+            start += len(sub)
 
     def caseUpdate(self, ck):
         self._parent.config['case_sensitive'] = ck.state_get()
@@ -1047,47 +1079,47 @@ class ePadToolbar(Toolbar):
 
         self.menu_parent = canvas
 
-        self.item_append("document-new", "New",
+        self.item_append("document-new", _("New"),
                          lambda self, obj: self._parent.newFile())
-        self.item_append("document-open", "Open",
+        self.item_append("document-open", _("Open"),
                          lambda self, obj: self._parent.openFile())
-        self.savebtn = self.item_append("document-save", "Save",
+        self.savebtn = self.item_append("document-save", _("Save"),
                          lambda self, obj: self._parent.saveFile())
         self.savebtn.disabled = True
-        self.item_append("document-save-as", "Save As",
+        self.item_append("document-save-as", _("Save As"),
                          lambda self, obj: self._parent.saveAs())
         # -- Edit Dropdown Menu --
-        tb_it = self.item_append("edit-copy", "Edit")
+        tb_it = self.item_append("edit-copy", _("Edit"))
         tb_it.menu = True
         menu = tb_it.menu
-        menu.item_add(None, "Undo", "edit-undo", self.unDoPress)
-        menu.item_add(None, "Redo", "edit-redo", self.reDoPress)
+        menu.item_add(None, _("Undo"), "edit-undo", self.unDoPress)
+        menu.item_add(None, _("Redo"), "edit-redo", self.reDoPress)
         menu.item_separator_add()
-        menu.item_add(None, "Copy", "edit-copy", self.copyPress)
-        menu.item_add(None, "Paste", "edit-paste", self.pastePress)
-        menu.item_add(None, "Cut", "edit-cut", self.cutPress)
+        menu.item_add(None, _("Copy"), "edit-copy", self.copyPress)
+        menu.item_add(None, _("Paste"), "edit-paste", self.pastePress)
+        menu.item_add(None, _("Cut"), "edit-cut", self.cutPress)
         menu.item_separator_add()
-        menu.item_add(None, "Select All", "edit-select-all",
+        menu.item_add(None, _("Select All"), "edit-select-all",
                       self.selectAllPress)
 
-        self.item_append("edit-find-replace", "Find",
+        self.item_append("edit-find-replace", _("Find"),
                          lambda self, obj: self._parent.showFind())
         # -----------------------
         #
         # -- Options Dropdown Menu --
         #
         # self.item_append("settings", "Options", self.optionsPress)
-        tb_it = self.item_append("preferences-desktop", "Options")
+        tb_it = self.item_append("preferences-desktop", _("Options"))
         tb_it.menu = True
         menu = tb_it.menu
         self._parent.wordwrap = self._parent.config['word_wrap']
-        it = menu.item_add(None, "Wordwrap", None, self.optionsToggle)
+        it = menu.item_add(None, _("Wordwrap"), None, self.optionsToggle)
         chk = Check(canvas)
         it.content = chk
         it.content.state = (self._parent.config['word_wrap'] == ELM_WRAP_MIXED)
         self.menu_item_ww = it
 
-        it = menu.item_add(None, "Line Numbers", None, self.optionsToggle)
+        it = menu.item_add(None, _("Line Numbers"), None, self.optionsToggle)
         chk = Check(canvas)
         it.content = chk
         it.content.state = self._parent.config['line_numbers']
@@ -1104,12 +1136,12 @@ class ePadToolbar(Toolbar):
 
         # ---------------------------
 
-        self.item_append("dialog-information", "About",
+        self.item_append("dialog-information", _("About"),
                          self.showAbout)
 
     def showAbout(self, obj, it):
         try:
-            AboutWindow(self, title="ePad", standardicon="accessories-text-editor", \
+            AboutWindow(self, title="ePad", standardicon=epadIconName(self), \
                         version=__version__, authors=AUTHORS, \
                         licen=LICENSE, webaddress=__github__, \
                         info=INFO)
@@ -1123,7 +1155,7 @@ class ePadToolbar(Toolbar):
         wordwrap = self._parent.config['word_wrap']
         linenum =  self._parent.config['line_numbers']
 
-        if it.text == "Wordwrap":
+        if it.text == _("Wordwrap"):
             if wordwrap == ELM_WRAP_MIXED:
                 wordwrap = ELM_WRAP_NONE
                 it.content.state = False
@@ -1147,7 +1179,7 @@ class ePadToolbar(Toolbar):
             # for some reason have to reset font style
             while tab.mainEn.text_style_user_peek():
                 tab.mainEn.text_style_user_pop();
-            tab.mainEn.text_style_user_push(self._parent.tabbs.currentTab.font_style)
+            tab.mainEn.text_style_user_push(self._parent.tabbs.current.font_style)
         # Change line number state of all open tabs
         if linenum:
             for tab in self._parent.tabbs.tabs:
@@ -1169,15 +1201,15 @@ class ePadToolbar(Toolbar):
         
     def unDoPress(self, obj, it):
 
-        self._parent.tabbs.currentTab.unDo()
+        self._parent.tabbs.current.unDo()
         resetCloseMenuCount(None)
 
     def reDoPress(self, obj, it):
-        self._parent.tabbs.currentTab.reDo()
+        self._parent.tabbs.current.reDo()
         resetCloseMenuCount(None)
 
     def copyPress(self, obj, it):
-        self._parent.tabbs.currentTab.mainEn.selection_copy()
+        self._parent.tabbs.current.mainEn.selection_copy()
         resetCloseMenuCount(None)
 
     def itemClicked(self, obj, item):
@@ -1187,15 +1219,15 @@ class ePadToolbar(Toolbar):
             closeMenu(item, item.text_get())
 
     def pastePress(self, obj, it):
-        self._parent.tabbs.currentTab.mainEn.selection_paste()
+        self._parent.tabbs.current.mainEn.selection_paste()
         resetCloseMenuCount(None)
 
     def cutPress(self, obj, it):
-        self._parent.tabbs.currentTab.mainEn.selection_cut()
+        self._parent.tabbs.current.mainEn.selection_cut()
         resetCloseMenuCount(None)
 
     def selectAllPress(self, obj, it):
-        self._parent.tabbs.currentTab.mainEn.select_all()
+        self._parent.tabbs.current.mainEn.select_all()
         resetCloseMenuCount(None)
 
     def optionsNew(self, obj, it):
@@ -1351,18 +1383,32 @@ class ePadConf(object):
 
 if __name__ == "__main__":
 
-    ourFiles = sys.argv
+    import argparse
+    parser = argparse.ArgumentParser(
+        prog="epad",
+        description="A simple text editor written in Elementary and Python")
+    parser.add_argument("files", nargs="*", metavar="FILEPATH",
+                        help="text file(s) to open")
+    parser.add_argument("-d", "--directory", metavar="DIRPATH",
+                        help="preset the file selection dialog to DIRPATH")
+    parser.add_argument("-v", "--version", action="version",
+                        version="%(prog)s " + __version__)
+    args = parser.parse_args()
 
-    #Remove ePad.py from the arguments
-    del ourFiles[0]
+    start_dir = None
+    if args.directory:
+        if os.path.isdir(args.directory):
+            start_dir = args.directory
+        else:
+            print("epad: '%s' is not a directory, ignoring -d" % args.directory)
 
     # Start App
     elementary.init()
     GUI = Interface()
-    if ourFiles:
-        GUI.launch([ourFiles, None])
+    if args.files:
+        GUI.launch([args.files, start_dir])
     else:
-        GUI.launch([None, os.getcwd()])
+        GUI.launch([None, start_dir or os.getcwd()])
     elementary.run()
     GUI.fileSelector.shutdown()
     # Shutdown App

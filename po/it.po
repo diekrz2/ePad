@@ -1,0 +1,206 @@
+# Italian translation for ePad.
+# Copyright (C) 2026 Bodhi Linux
+# This file is distributed under the same license as the ePad package.
+# diekrz2 <diekrz2@bodhilinux.com>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: ePad 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-28 17:23+0100\n"
+"PO-Revision-Date: 2026-11-28 16:26+0100\n"
+"Last-Translator: diekrz2\n"
+"Language-Team: \n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: epad:207
+msgid "Ok"
+msgstr "Ok"
+
+#: epad:239 epad:335 epad:804
+msgid "Untitled"
+msgstr "Senza nome"
+
+#: epad:271
+msgid "Root User"
+msgstr "Utente Root"
+
+#: epad:361
+msgid "Select a text file to open:"
+msgstr "Seleziona un file di testo da aprire:"
+
+#: epad:388
+msgid "Save new file to where:"
+msgstr "Salva il nuovo file in:"
+
+#: epad:405 epad:890
+#, python-format
+msgid "Permission denied: <b>'%s'</b>.<br><br>Operation failed !!!"
+msgstr "Permesso negato: <b>'%s'</b>.<br><br>Operazione fallita !!!"
+
+#: epad:408 epad:893
+#, python-format
+msgid "ERROR: %(error)s: '%(file)s'<br><br>Operation failed !!!"
+msgstr "ERRORE: %(error)s: '%(file)s'<br><br>Operazione fallita !!!"
+
+#: epad:439
+#, python-format
+msgid "<b>'%s'</b> is a folder.<br><br>Operation failed !!!"
+msgstr "<b>'%s'</b> e' una cartella.<br><br>Operazione fallita !!!"
+
+#: epad:498
+msgid "You have unsaved work. Close anyways?"
+msgstr "Il lavoro non e' stato salvato. Chiudere comunque?"
+
+#: epad:504 epad:808 epad:860
+msgid "No"
+msgstr "No"
+
+#: epad:509 epad:819 epad:865
+msgid "Yes"
+msgstr "Si"
+
+#: epad:569
+#, python-format
+msgid "<b>'%s'</b> is an Invalid path.<br><br>Open failed !!!"
+msgstr "<b>'%s'</b> non e' un percorso valido.<br><br>Apertura fallita !!!"
+
+#: epad:755
+#, python-brace-format
+msgid "Ln {0} Col {1} "
+msgstr "Riga {0} Colonna {1} "
+
+#: epad:801
+msgid "File Unsaved"
+msgstr "File non salvato"
+
+#: epad:805
+#, python-format
+msgid "Save changes to '%s'?"
+msgstr "Salvare i cambiamenti in '%s'?"
+
+#: epad:814
+msgid "Cancel"
+msgstr "Annulla"
+
+#: epad:854
+#, python-format
+msgid "'%s' already exists. Overwrite?"
+msgstr "'%s' esiste gia'. Sovrascrivere?"
+
+#: epad:935
+msgid "Find Text:"
+msgstr "Trova Testo:"
+
+#: epad:947
+msgid "Replace Text:"
+msgstr "Sostituisci il testo:"
+
+#: epad:965
+msgid "Find Next"
+msgstr "Trova Successivo"
+
+#: epad:970
+msgid "Replace All"
+msgstr "Sostituisci Tutti"
+
+#: epad:975
+msgid "Done"
+msgstr "Fatto"
+
+#: epad:979
+msgid "Case Sensitive"
+msgstr "Maiuscole e minuscole"
+
+#: epad:1021 epad:1049
+#, python-format
+msgid "Text %s not found."
+msgstr "Testo %s non trovato."
+
+#: epad:1025 epad:1051
+msgid "No find string entered."
+msgstr "Nessuna stringa da cercare inserita."
+
+#: epad:1080
+msgid "New"
+msgstr "Nuovo"
+
+#: epad:1082
+msgid "Open"
+msgstr "Apri"
+
+#: epad:1084
+msgid "Save"
+msgstr "Salva"
+
+#: epad:1087
+msgid "Save As"
+msgstr "Salva con nome"
+
+#: epad:1090
+msgid "Edit"
+msgstr "Modifica"
+
+#: epad:1093
+msgid "Undo"
+msgstr "Annulla"
+
+#: epad:1094
+msgid "Redo"
+msgstr "Ripeti"
+
+#: epad:1096
+msgid "Copy"
+msgstr "Copia"
+
+#: epad:1097
+msgid "Paste"
+msgstr "Incolla"
+
+#: epad:1098
+msgid "Cut"
+msgstr "Taglia"
+
+#: epad:1100
+msgid "Select All"
+msgstr "Seleziona tutti"
+
+#: epad:1103
+msgid "Find"
+msgstr "Trova"
+
+#: epad:1110
+msgid "Options"
+msgstr "Opzioni"
+
+#: epad:1114 epad:1156
+msgid "Wordwrap"
+msgstr "A capo"
+
+#: epad:1120
+msgid "Line Numbers"
+msgstr "Mostra numeri riga"
+
+#: epad:1137
+msgid "About"
+msgstr "Su ePad"
+
+#: data/epad.desktop.in:4
+msgid "ePad"
+msgstr "ePad"
+
+#: data/epad.desktop.in:5
+msgid "Text Editor"
+msgstr "Editor di testo"
+
+#: data/epad.desktop.in:6
+msgid "Simple text editor"
+msgstr "Semplice editor di testo"
+
+#: data/epad.desktop.in:12
+msgid "Text;Editor;Plaintext;Write;"
+msgstr "Testo;Editor;Plaintext;Scrivere;"

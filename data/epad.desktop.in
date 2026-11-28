@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ePad
+GenericName=Text Editor
+Comment=Simple text editor
+Exec=epad %U
+Icon=epad
+Terminal=false
+MimeType=text/plain;
+Categories=Utility;TextEditor;
+Keywords=Text;Editor;Plaintext;Write;
+StartupWMClass=epad
