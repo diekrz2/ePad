@@ -179,7 +179,7 @@ msgstr "Opzioni"
 
 #: epad:1114 epad:1156
 msgid "Wordwrap"
-msgstr "A capo"
+msgstr "A capo automatico"
 
 #: epad:1120
 msgid "Line Numbers"
