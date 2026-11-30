@@ -30,11 +30,11 @@ Source: https://github.com/BodhiDev/python3-elm-extensions
 - The man page (epad.1) has been updated by removing some obsolete information that had remained from 2014.
 
 ## Installation:
-- Build: `make`
-
-- Install: `sudo make install`
-
-- Uninstall: `sudo make uninstall`
+```
+meson setup build
+ninja -C build
+sudo ninja -C build install
+```
 
 **Credits:**
 - [Jeff Hoogland](http://www.jeffhoogland.com/)
