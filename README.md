@@ -43,6 +43,6 @@ sudo ninja -C build install
 - [Scimmia22](https://github.com/Scimmia22) 
   
 *Bodhi Linux 7 compatibility, icon, minor bug fixes, localization
-and make build:*
+and meson build:*
 - [diekrz2](https://github.com/diekrz2)
 
