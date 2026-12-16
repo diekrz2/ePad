@@ -39,7 +39,7 @@ AUTHORS = """
 <hilight>Kai Huuhko (kuuko)</hilight><br><br>
 
 Minor changes, icon, Bodhi Linux v. >=7 compatibility, 
-localization and packaging:<br><br>
+localization and build:<br><br>
 <hilight>Diego K. (diekrz2)</hilight><br><br>
 </align>
 """
