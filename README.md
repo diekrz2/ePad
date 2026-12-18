@@ -29,6 +29,9 @@ Source: https://github.com/BodhiDev/python3-elm-extensions
 - The project has been localized: a translatable .pot file has been generated in the `/po` folder, together with an initial Italian translation.
 - The man page (epad.1) has been updated by removing some obsolete information that had remained from 2014.
 
+### To-do: 
+Fix 'Save' and 'Save as'.
+
 ## Installation:
 ```
 meson setup build
