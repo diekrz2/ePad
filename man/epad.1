@@ -1,0 +1,129 @@
+.\"     Title: ePad
+.\"    Author: rbt-ylee <ylee@bodhilinux.com>
+.\"      Date: 21 October 2014 (revised 28 November 2026)
+.\"    Manual: EPAD
+.\"    Source: Linux
+.\"  Language: English
+.\"
+.TH "EPAD" 1 "28 November 2026" "1.0.0" "epad man page"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH NAME
+epad \- a python-efl  based simple text editor
+.SH SYNOPSIS
+.B epad
+[\fIOPTION\fR] [\fIFILEPATH\fR]
+.SH DESCRIPTION
+.HP \w'\fBepad\fR\ 'u
+\fBepad\fR is a simple text editor written in Elementary and Python. It
+aims to be a leafpad replace for the Moksha desktop.
+.SH OPTIONS
+.B epad
+invoked with no options simply opens an untitled and empty text
+document. epad invoked with incorrect options prints usage information.
+The most common usage of epad is:
+
+\fBepad FILEPATH\fR which opens the text file given by FILEPATH if it
+exists. If FILEPATH does not exist but its directory does, it is ignored and
+an untitled, empty document is opened (unless other files were opened). If the
+directory of FILEPATH does not exist, an error message is shown. Several
+FILEPATH arguments may be given; each one is opened in its own tab.
+
+The following other options are also used by epad:
+
+.RS 2
+\fB -d\fR,\fB --directory DIRPATH\fR
+.RS 2
+Presets ePad's file selection dialog to the directory specified by DIRPATH if
+it exists; otherwise, it prints an error message to stdout and ignores.
+.RE
+.RE
+
+.RS 2
+\fB -h\fR,\fB --help\fR
+.RS 2
+Prints help
+.RE
+.RE
+
+.RS 2
+\fB -v\fR,\fB--version\fR
+.RS 2
+Print the version number
+.RE
+.RE
+
+.SH FILES
+.PP
+\fB$XDG_CONFIG_HOME/epad/epad.json\fR (by default \fB~/.config/epad/epad.json\fR)
+holds ePad\*(Aqs own settings (word wrap, font, line numbers and so on). It is
+created on first run.
+
+.PP
+ePad uses the files present in \fB~/.elementary\fR to determine the elementary
+configuration and access icons and fonts. If Elementary is properly installed
+this hidden folder should be present for all non-root users. Without the files
+in this folder ePad may fail to display icons properly but should otherwsie
+function properly.
+
+.PP
+If you need to run ePad as root and do not have a root user, see the \fBNote\fR
+below.
+
+.SH ENVIRONMENT
+.PP
+ePad uses the default Elementary theme to provide the look of all widgets.
+End users can change the theme used by Elementary by setting the
+\fBELM_THEME\fR environment variable before running an application, or
+globally for all programs using the \fBelementary_config\fR utility.
+
+.SH NOTES
+.PP
+To run as root please use:
+.RS 2
+
+\fBsudo -E epad\fR
+.RE
+
+.SH BUGS
+Report epad bugs to https://github.com/diekrz2/ePad/issues
+
+.SH SEE ALSO
+\fB nano\fR(1), \fB vi\fR(1), \fB leafpad\fR(1)
+
+.SH COPYRIGHT
+Copyright \(co 2014 Bodhi Linux
+.br
+Copyright \(co 2026 Bodhi Linux
+
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>.
+
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+
+.SH AUTHORS
+
+\fB Jeff Hoogland\fR (JeffHoogland@Linux.com)
+\fB Robert Wiley\fR (ylee@bodhilinux.com)
+\fB Kai Huuhko\fR (kai.huuhko@gmail.com)
+
+This manual page was written by Robert Wiley
+.br
+Updated by Diego K. (diekrz2) the 28th of November 2026
